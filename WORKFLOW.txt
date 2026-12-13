@@ -3,51 +3,51 @@ STICKMAN CANVAS ENGINE — COMPLETE AI-TO-VIDEO PRODUCTION WORKFLOW
 ================================================================================
 
 1. SYSTEM OVERVIEW & GOAL
-- Goal: Create 2D stick-figure animations and music videos (16:9 widescreen or 9:16 vertical) for free on a Windows 11 PC using Google Chrome, Gemini Web, and a zero-install HTML5 Canvas engine.
+- Goal: Create 2D stick-figure animations and music videos (16:9 widescreen or 9:16 vertical) for free on a Windows 11 PC using Google Chrome, Gemini Web, and a zero-install HTML5 Canvas + WebCodecs engine.
 - Public GitHub Engine Repository: https://github.com/sasukeuchiha2b1-hue/stickman-canvas-engine
 - Core Engine Files in Repo & Local Folder:
-  1. index.html       -> Standalone Chrome player with WebCodecs (VideoEncoder + AudioEncoder + mp4-muxer) fast offline MP4 exporter, aspect ratio switcher, and ~60-second scene-part selector.
-  2. engine.js        -> HTML5 Canvas renderer, camera system, SRT parser, moody lighting/spotlights, and stick-figure character/prop drawing library.
-  3. scenes.js        -> The active storyboard file that maps timestamps, scenes, poses, expressions, and camera moves to the audio.
-  4. SKILL.md         -> Technical documentation telling the AI exact syntax and rules for writing scenes.js.
-  5. AGENT-PROMPT.txt -> Master prompt instructing Gemini Web how to read the repo and output scenes.js + list.txt.
-  6. merge-parts.bat  -> Windows FFmpeg script (`ffmpeg -f concat -safe 0 -i list.txt -c copy final.mp4`) to stitch multi-part exports into final.mp4.
-  7. Exact character & video style ref first_30_seconds_shot_sheet.jpg -> Visual reference sheet for lighting, spotlight cones, round white heads, outfits, and caption style.
+  1. index.html         -> Standalone Chrome player with WebCodecs (VideoEncoder + AudioEncoder + mp4-muxer) fast offline MP4 exporter, aspect ratio switcher, and ~60-second scene-part selector.
+  2. engine.js          -> HTML5 Canvas renderer, camera system, SRT parser, moody lighting/spotlights, and stick-figure character/prop drawing library.
+  3. scenes.js          -> The active storyboard file that maps timestamps, scenes, poses, expressions, and camera moves to the audio.
+  4. SKILL.md           -> Technical documentation telling the AI exact syntax, motion rules, and visual guidelines for writing scenes.js.
+  5. AGENT-PROMPT.txt   -> Master prompt instructing Gemini Web how to read the repo (including reference-style.mp4) and output scenes.js + list.txt.
+  6. WORKFLOW.txt       -> System overview and production pipeline guide for any AI assistant helping the user.
+  7. merge-parts.bat    -> Windows FFmpeg script (`ffmpeg -f concat -safe 0 -i list.txt -c copy final.mp4`) to stitch multi-part exports into final.mp4.
+  8. reference-style.mp4 -> Master video style reference showing exact animation pacing, camera zooms, character movement, and scene transitions.
+  9. Exact character & video style ref first_30_seconds_shot_sheet.jpg -> Static visual reference sheet for lighting, spotlight cones, round white heads, outfits, and caption style.
 
 2. LOCAL PC FOLDER ORGANIZATION
 - Core Engine Folder (Keep untouched except replacing scenes.js):
-  E:\ISHRAK\Youtube Content Creations\OTHERS\Videos With Gemini\Docs & Files\Zips & Skills\stick-figure-shorts-main\stickman-canvas-engine\
-- Project & Merge Folder (Recommended separate workspace per video):
-  My-Videos\<Project-Name>\
-    ├── audio.mp3
-    ├── subtitles.srt
-    ├── lyrics.txt
-    ├── scenes-backup.js
-    └── Merge-Folder\
-          ├── merge-parts.bat
-          ├── list.txt
-          ├── part1.mp4
-          └── part2.mp4
+  E:\ISHRAK\Youtube Content Creations\OTHERS\Videos With Gemini\Docs & Files\stickman-canvas-engine\
+  ├── index.html
+  ├── engine.js
+  ├── scenes.js              <-- Overwrite ONLY this file with Gemini's new code
+  ├── SKILL.md
+  ├── AGENT-PROMPT.txt
+  ├── WORKFLOW.txt
+  ├── reference-style.mp4
+  ├── Exact character & video style ref first_30_seconds_shot_sheet.jpg
+  ├── Scenes\                <-- Backup folder holding original/saved scenes.js files
+  └── Merge\                 <-- Drop exported part1.mp4, part2.mp4 + list.txt here and run merge-parts.bat
 
 3. STEP-BY-STEP PRODUCTION PIPELINE (FOR EVERY NEW VIDEO)
 - Step 1: Prepare Assets
-  Gather your audio (.mp3/.wav), timed subtitles (.srt), and lyrics or script (.txt).
+  Gather your audio (.mp3/.wav), timed subtitles (.srt), lyrics or script (.txt), and any optional reference clips/screenshots for that specific video.
 - Step 2: Generate Storyboard in Gemini Web
-  Open Gemini Web, attach your audio.mp3, subtitles.srt, lyrics.txt, and any extra visual reference images, then paste:
-  "Follow AGENT-PROMPT.txt in my public repo https://github.com/sasukeuchiha2b1-hue/stickman-canvas-engine to generate the complete scenes.js and list.txt for my attached files."
-  (Note: For long 15–45 minute videos, instruct Gemini to split scenes.js cleanly into Part 1 and Part 2.)
+  Open Gemini Web, attach audio.mp3, subtitles.srt, lyrics.txt (and any optional extra reference media), then paste:
+  "Follow AGENT-PROMPT.txt in my public repo https://github.com/sasukeuchiha2b1-hue/stickman-canvas-engine (including reference-style.mp4) to generate the complete scenes.js and list.txt for my attached files."
 - Step 3: Update Local Storyboard
-  Copy Gemini's generated `scenes.js` code and overwrite `stickman-canvas-engine\scenes.js` (keep a backup in your project folder).
+  Copy Gemini's generated `scenes.js` code and overwrite `stickman-canvas-engine\scenes.js` (save a backup copy in `Scenes\`).
 - Step 4: Render MP4 Parts in Chrome
   Double-click `stickman-canvas-engine\index.html` in Chrome. Load your `.mp3` and `.srt`.
   - For short videos (<60s): Export the full video directly as an `.mp4`.
-  - For longer videos: Use the Scene-Part selector to export each ~60-second chunk (`part1.mp4`, `part2.mp4`, etc.). Thanks to WebCodecs, rendering runs faster than real-time and will not throttle if you switch tabs.
+  - For longer videos: Use the Scene-Part selector to export each ~60-second chunk (`part1.mp4`, `part2.mp4`, etc.). WebCodecs renders faster than real-time and will not throttle in background tabs.
 - Step 5: Merge Parts into Final Video
-  Move all exported `partX.mp4` files into your `Merge-Folder` alongside `merge-parts.bat` and `list.txt` (formatted as `file 'part1.mp4'`, `file 'part2.mp4'`, etc.). Double-click `merge-parts.bat` to produce `final.mp4` with zero quality loss.
+  Move all exported `partX.mp4` files and Gemini's `list.txt` into the `Merge\` folder alongside `merge-parts.bat`. Double-click `merge-parts.bat` to produce `final.mp4` with zero quality loss.
 
 4. HOW ANOTHER AI ASSISTANT SHOULD HELP THE USER
 - When the user shares this WORKFLOW.txt:
   1. Never suggest installing Node.js, npm, React, or Remotion—this pipeline is 100% browser-based HTML5 Canvas + WebCodecs + local FFmpeg merging.
-  2. Always give exact, copy-pasteable code or Windows commands tailored to their existing repo structure (`index.html`, `engine.js`, `scenes.js`, `SKILL.md`, `AGENT-PROMPT.txt`, `merge-parts.bat`).
+  2. Always give exact, copy-pasteable code or Windows commands tailored to their existing repo structure (`index.html`, `engine.js`, `scenes.js`, `SKILL.md`, `AGENT-PROMPT.txt`, `reference-style.mp4`, `merge-parts.bat`).
   3. If upgrading visuals (new props, backgrounds, or character outfits), update `engine.js` and document the new features in `SKILL.md` so Gemini Web knows how to use them.
 ================================================================================
