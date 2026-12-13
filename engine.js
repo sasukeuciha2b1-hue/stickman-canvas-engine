@@ -1,5 +1,6 @@
 'use strict';
 const INK='#16161d', SKIN='#fbfbf8', TAU=Math.PI*2;
+const STICKMAN_LIB=window.STICKMAN_LIB||null;
 const clamp=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const eio=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const eback=t=>t>=1?1:1+2.7*(t-1)**3+1.7*(t-1)**2;
@@ -66,6 +67,13 @@ const PROPS={
     if(o.text)words(o.text,0,-7,Math.min(22,140/Math.max(1,o.text.length)),INK)},
   custom:o=>{if(typeof o.draw==='function')o.draw(g,o)}
 };
+if(STICKMAN_LIB){
+  const libHelpers={ctx:null,path:(...a)=>path(...a),oval:(...a)=>oval(...a),box:(...a)=>box(...a),words:(...a)=>words(...a),
+    glow:(x,y,r,color,alpha)=>{g.save();g.globalAlpha=alpha??.25;g.shadowColor=color;g.shadowBlur=r*2;oval(x,y,r,r,color,0);g.restore()}};
+  for(const [name,draw] of Object.entries(STICKMAN_LIB.PROPS))
+    PROPS[name]=o=>{libHelpers.ctx=g;draw(libHelpers,o)};
+  PROPS.phone=PROPS.mobile;
+}
 // ---------- the stick figure (origin between the feet, ~420 tall) ----------
 function limb(sx,sy,a,bend){const r=a*Math.PI/180,q=(a+bend)*Math.PI/180,ex=sx+Math.sin(r)*62,ey=sy+Math.cos(r)*62,hx=ex+Math.sin(q)*58,hy=ey+Math.cos(q)*58;
   return{d:`M${sx},${sy}L${ex},${ey}L${hx},${hy}`,hx,hy}}
@@ -80,20 +88,28 @@ function face(mood,[lx,ly],blink,cy){
     angry:`M${x-12},${y+5}Q${x},${y-3} ${x+12},${y+5}`}[mood]||`M${x-9},${y}L${x+9},${y}`,'',5.5);
 }
 function figure(o){
+  if(STICKMAN_LIB&&(o.action||o.pose))Object.assign(o,STICKMAN_LIB.actionState(o,o.t||0));
   const w=o.walk||0,bob=o.walk?Math.abs(Math.sin(w))*6:(o.bob||0),hip=-150-bob,sh=-282-bob,hy=-352-bob;
   const step=o.walk?Math.sin(w)*34:0,swing=o.walk?Math.sin(w)*22:0,coat=o.labCoat?'#f4f4f2':(o.coat||'#e5674a');
   g.save();g.translate(o.x,o.y);g.scale(o.s*(o.facing||1),o.s);
   oval(0,2,70,11,'rgba(0,0,0,.25)');
   if(o.aura){g.save();g.globalAlpha=.35;g.shadowColor=o.aura;g.shadowBlur=35;g.beginPath();g.ellipse(0,-205,106,225,0,0,TAU);g.strokeStyle=o.aura;g.lineWidth=8;g.stroke();g.restore()}
   if(o.hood)path(`M-68,${hy+18}Q-78,${hy-84} 0,${hy-94}Q78,${hy-84} 68,${hy+18}L55,${hy+44}L-55,${hy+44}Z`,o.hoodColor||coat,7);
-  [[-20-step,-10-(o.walk?Math.max(0,-Math.sin(w))*14:0),-14],[20+step,-10-(o.walk?Math.max(0,Math.sin(w))*14:0),14]].forEach(([fx,fy,h])=>{
+  if(o.sitting){
+    path(`M-14,${hip}L-50,${hip+35}L-44,${hip+72}M14,${hip}L50,${hip+35}L44,${hip+72}`,'',9);
+    path(`M-60,${hip+72}l30,0M30,${hip+72}l30,0`,'',9);
+  }else [[-20-step,-10-(o.walk?Math.max(0,-Math.sin(w))*14:0),-14],[20+step,-10-(o.walk?Math.max(0,Math.sin(w))*14:0),14]].forEach(([fx,fy,h])=>{
     path(`M${h},${hip}L${fx},${fy-6}`,'',9);path(`M${fx-16},${fy+4}q-2,-16 14,-16l10,0q20,2 22,16z`,SKIN,5.5)});
+  g.save();
+  if(o.bodyTilt){g.translate(0,hip);g.rotate(o.bodyTilt*Math.PI/180);g.translate(0,-hip)}
   const L=limb(-40,sh+10,(o.armL??-10)+swing,o.elbowL||0),R=limb(40,sh+10,(o.armR??10)-swing,o.elbowR||0);
   path(L.d,'',9);oval(L.hx,L.hy,15,15,SKIN,5.5);
   const b=o.labCoat?62:56;
   path(`M-46,${sh}Q0,${sh-16} 46,${sh}L${b},${hip+6}Q0,${hip+18} ${-b},${hip+6}Z`,coat,7);
   path(`M0,${sh+4}L0,${hip+10}M-30,${hip-34}l20,0M10,${hip-34}l20,0`,'',4,'rgba(0,0,0,.4)');
   if(o.scarf)path(`M-38,${sh-6}Q0,${sh+18} 38,${sh-6}L34,${sh+10}Q0,${sh+32} -34,${sh+10}Z`,o.scarf,5);
+  if(o.tie){const tieColor=typeof o.tie==='string'?o.tie:(o.tieColor||'#e5674a');
+    path(`M-10,${sh+1}L10,${sh+1}L7,${sh+18}L14,${sh+50}L0,${sh+62}L-14,${sh+50}L-7,${sh+18}Z`,tieColor,3)}
   g.translate(0,hy+50);g.rotate((o.headTilt||0)*Math.PI/180);g.translate(0,-hy-50);
   const hair=o.hair||'tuft',hc=o.hairColor||'#4a3428';
   if(hair==='long')path(`M-60,${hy-20}Q-95,${hy+80} -55,${hy+95}L55,${hy+95}Q95,${hy+80} 60,${hy-20}Z`,hc,7);
@@ -101,7 +117,11 @@ function figure(o){
   oval(0,hy,62,62,SKIN,7);
   if(hair==='tuft')path(`M-10,${hy-60}q2,-26 22,-24q-16,6 -8,22`,'',6);
   if(['bun','long','short'].includes(hair))path(`M-60,${hy-12}Q-56,${hy-66} 0,${hy-64}Q56,${hy-66} 60,${hy-12}Q30,${hy-40} 0,${hy-40}Q-30,${hy-40} -60,${hy-12}Z`,hc,7);
-  face(o.mood||'neutral',o.look||[0,0],o.blink??1,hy+6);
+  const legacyMood=['neutral','happy','worried','sly','surprised','sad','angry'].includes(o.expressionSource||o.mood);
+  if(STICKMAN_LIB&&(!legacyMood||Array.isArray(o.expressionSource)||o.mouthOpen!==undefined))STICKMAN_LIB.drawFace({
+    path:(...a)=>path(...a),oval:(...a)=>oval(...a)
+  },o.expressionSource||o.mood||'neutral',o.look||[0,0],o.blink??1,hy+6,o.t||0,o.mouthOpen);
+  else face(o.mood||'neutral',o.look||[0,0],o.blink??1,hy+6);
   if(o.glasses){for(const s of[-1,1]){g.beginPath();g.arc(s*21,hy+2,16,0,TAU);paint('',4)}path(`M-5,${hy+2}l10,0`,'',4)}
   const hat=o.hatColor||'#39415f';
   if(o.hat==='cap'){path(`M-60,${hy-30}Q-50,${hy-88} 0,${hy-86}Q50,${hy-88} 60,${hy-30}Z`,hat,7);box(20,hy-40,74,16,8,hat,6)}
@@ -110,11 +130,12 @@ function figure(o){
   if(o.crown){path(`M-43,${hy-48}L-54,${hy-98}L-19,${hy-75}L0,${hy-112}L19,${hy-75}L54,${hy-98}L43,${hy-48}Z`,o.crownColor||'#f5c331',6)}
   if(typeof o.customAccessory==='function'){g.save();try{o.customAccessory(g,hy)}finally{g.restore()}}
   if(o.sweat)path(`M66,${hy-34}q-12,18 0,24q12,-6 0,-24z`,'#8fd0ff',4);
+  if(o.pose==='headache'){path(`M-46,${hy-81}l-9,-15m101,15l9,-15M-25,${hy-86}l-5,-17M25,${hy-86}l5,-17`,'',4,'#e5674a')}
   g.translate(0,hy+50);g.rotate(-(o.headTilt||0)*Math.PI/180);g.translate(0,-hy-50);
   path(R.d,'',9);
   if(PROPS[o.hold]){g.save();g.translate(R.hx,R.hy);PROPS[o.hold]({color:o.holdColor,t:o.t});g.restore()}
   if(typeof o.holdCustom==='function'){g.save();g.translate(R.hx,R.hy);o.holdCustom(g);g.restore()}
-  oval(R.hx,R.hy,15,15,SKIN,5.5);g.restore();
+  oval(R.hx,R.hy,15,15,SKIN,5.5);g.restore();g.restore();
 }
 // ---------- sets + weather ----------
 function background(name,W,H,G){
@@ -164,13 +185,19 @@ function renderFrame(ctx,SB,subs,t,total,aspect){
   const fit=o=>tall&&o.tall?{...o,...o.tall}:o;
   const prop=raw=>{const o=fit(raw);if(t<(o.at??-1)||!PROPS[o.type])return;const q=place({...o,scale:o.scale??1.4});
     const pop=o.at===undefined?1:eback(clamp((t-o.at)/.33));
-    g.save();g.translate(q.x,q.y);g.scale(q.s*pop,q.s*pop);PROPS[o.type]({...o,open:val(o.open,t,0),text:val(o.text,t,''),color:val(o.color,t),progress:val(o.progress,t,1),t});g.restore()};
+    g.save();g.translate(q.x,q.y);g.scale(q.s*pop,q.s*pop);PROPS[o.type]({...o,open:val(o.open,t,0),flip:val(o.flip,t,0),text:val(o.text,t,''),color:val(o.color,t),progress:val(o.progress,t,1),t});g.restore()};
   (sc.props||[]).filter(o=>!o.front).forEach(prop);
   (sc.actors||[]).map(fit).forEach((a,i)=>{
-    const o={};for(const key in a)o[key]=val(a[key],t);
+    const o={};
+    const preset=STICKMAN_LIB&&STICKMAN_LIB.CHARACTERS[a.character];
+    if(preset)Object.assign(o,preset);
+    for(const key in a)o[key]=val(a[key],t);
+    if(a.mood!==undefined)o.expressionSource=a.mood;
+    if(a.action!==undefined)o.actionSource=a.action;
+    if(a.pose!==undefined)o.poseSource=a.pose;
     Object.assign(o,place(a));
     const moved=val(a.x,t,.5)-val(a.x,t-.05,.5);
-    if(Math.abs(moved)>.0005){o.walk=t*9;o.facing=o.facing||Math.sign(moved)}
+    if(Math.abs(moved)>.0005&&a.action===undefined){o.walk=t*9;o.facing=o.facing||Math.sign(moved)}
     o.bob=Math.sin(t*2.4+i)*2.5;
     o.t=t;
     const q=(t+i*1.37)%3.5;o.blink=q<.13?Math.abs(Math.cos(q/.13*Math.PI))*.9+.1:1;
@@ -178,7 +205,15 @@ function renderFrame(ctx,SB,subs,t,total,aspect){
   });
   (sc.props||[]).filter(o=>o.front).forEach(prop);
   const l=sc.light;
-  if(l)light((l.x??.5)*W,(l.y??0)*H,(l.tx??l.x??.5)*W,G+40,(l.spread??.18)*W,l.color||'#fff0c8');
+  if(typeof l==='string'&&STICKMAN_LIB&&STICKMAN_LIB.LIGHTING[l]){
+  const preset=STICKMAN_LIB.LIGHTING[l],x=W*.5;
+  light(x,0,x,G+40,preset.spread*W,preset.color);
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha=preset.intensity;
+  const glow=g.createRadialGradient(x,G*.45,12,x,G*.45,W*.48);
+  glow.addColorStop(0,preset.glow+'88');glow.addColorStop(1,preset.glow+'00');g.fillStyle=glow;g.fillRect(0,0,W,H);
+  if(preset.atmosphere){g.globalCompositeOperation='multiply';g.globalAlpha=.16;g.fillStyle=preset.atmosphere;g.fillRect(0,0,W,H)}
+  g.restore();
+  }else if(l)light((l.x??.5)*W,(l.y??0)*H,(l.tx??l.x??.5)*W,G+40,(l.spread??.18)*W,l.color||'#fff0c8');
   weather(sc.weather||'dust',t,W,H);
   if(typeof sc.effect==='function'){g.save();try{sc.effect(g,t,W,H)}finally{g.restore()}}
   g.restore();

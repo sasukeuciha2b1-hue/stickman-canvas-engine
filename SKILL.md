@@ -50,13 +50,24 @@ Actor: `{ x, y, scale, facing, coat, hair, hairColor, hat, hatColor, hatBand, ho
 - arms: degrees from hanging, positive = forward. facing: 1 right, -1 left
 - A changing x makes the figure walk.
 
-Prop: `{ type, x, y, scale, at, color, text, open, progress, front }`
-- Built-in types: door (open 0-1, text), table, lamp, phone (text), orb, mic, coin, wallet, cane, scroll (text), book (text, `progress` 0-1 for typewriter reveal), card (text, color), monitor (color, optional text). `at` = pop-in second. door, table and lamp sit at their base.
+Prop: `{ type, x, y, scale, at, color, text, open, flip, progress, front }`
+- Built-in types: `mobile` (glowing screen; `phone` remains an alias), `pen`, `pencil`, `inkwell`, `book` (typewriter text with `progress` 0-1), `notebook`, `scroll`, `card` (`symbol:'heart'|'star'`), `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door` (`open` 0-1), `window`, `lamp`, `streetlamp`, `clock`, `monitor`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`, `custom`. `at` = pop-in second. Most furniture is grounded at its base. Props can also be held with `hold:'mobile'` etc.
 - Make unlimited story-specific props with `{type:'custom', draw:(ctx,o)=>{ ... }}`. The engine calls `draw` in the prop's translated/scaled coordinate system; `o` contains the scene prop fields and current time `o.t`. Use Canvas 2D vector drawing and the `path`, `oval`, `box`, `words` and `light` helpers for the reference style.
 - `sc.bg` custom functions receive `(ctx, W, H, G, t)`; `sc.effect` receives `(ctx, t, W, H)`. These hooks can draw custom sets, weather, particles, atmospheric effects or motivated light.
 
 ## Keyframes
 Any actor value, and prop x, y, scale, open, text, color, progress: `[[second,value],...]`, using absolute seconds. Numbers ease; text switches.
+
+## Reusable library cheat sheet
+`index.html` loads `library.js` before the engine. It exposes `window.STICKMAN_LIB`; all features below are optional and additive, so legacy `scenes.js` files continue to work unchanged.
+
+- **Character templates** — set `character:'protagonist'|'scholar'|'noble'|'captain'|'worker'|'mystic'|'crowd'` on an actor. Templates provide coat, hair, hats, glasses, scarf, tie, hood/crown, lab coat and/or aura as appropriate. Any actor field overrides its template. Supported hat names: `tophat`, `cap`, `beanie`; `hood:true`, `crown:true`, `glasses:true`, `scarf:'#hex'`, `tie:'#hex'`, and `aura:'#hex'` are independently available.
+- **Expressions** — `mood` supports `neutral`, `happy`, `laughing`, `sad`, `crying`, `angry`, `furious`, `worried`, `scared`, `terrified`, `surprised`, `shocked`, `sly`, `thinking`, `confused`, `sleeping`, and `dead`. Mood keyframes smoothly interpolate facial features. The rig adds timed blinks, pupil changes, blush, tears/sweat, and anger marks where appropriate.
+- **Actions** — `action:'idle'|'walk'|'run'|'talk'|'eat'|'drink'|'type'|'write'`; actions can be keyframed, for example `action:[[0,'walk'],[3,'thinking'],[6,'talk']]` (pose names are also accepted in action keyframes). Idle breathes; talk moves the mouth and gestures; eat/drink bring a hand toward the face; type alternates hands; write animates the writing arm. `walk`/`run` can replace the old x-motion-driven walk when explicitly set.
+- **Poses** — `pose:'thinking'|'scared'|'point'|'armsCrossed'|'handsUp'|'headache'|'sit'|'bow'`, also keyframeable. Thinking/scared supply matching gaze or facial cues; scared trembles and sweats; sit bends the legs (place a `chair` prop beneath the actor).
+- **Complete prop registry** — Handheld/desk: `mobile`, `pen`, `pencil`, `inkwell`, `book`, `notebook`, `scroll`, `card`, `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `monitor`. Furniture/sets: `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door`, `window`, `lamp`, `streetlamp`, `clock`. Sky/nature: `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`. Props work in `scene.props` (`{type,x,y,scale,...}`) and with actor `hold:'propName'`; use `holdColor` for tint, `progress` for book reveal, `open` for door, `flip` from 0 to 1 for card back/front animation, `text` for labels, `symbol:'heart'|'star'` for card faces. `phone` is retained as a backward-compatible alias for `mobile`.
+- **Lighting presets** — `light:'spotlight'|'bloodMoon'|'candlelight'|'screen'|'divine'|'noir'` selects a motivated cone, glow and atmosphere. Existing custom object lights (`{x,y,tx,spread,color}`) are unchanged; use a 6-digit hex color for custom lights.
+- **Style** — library art uses `INK='#16161d'`, `SKIN='#fbfbf8'`, rounded vector shapes and dark outlines generally 4–8 units wide. Presets are starting points: keep character designs consistent and add script-specific custom art whenever the story requires it.
 
 ## Layout
 x is 0-1 across the width; y is a fraction of height added to the ground line (negative = up).
