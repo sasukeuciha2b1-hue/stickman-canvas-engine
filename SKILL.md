@@ -6,6 +6,14 @@ description: Write scenes.js for the zero-install Canvas stick-figure engine fro
 Input: the MP3 (or its length), the SRT, the lyrics or script. Output: ONE complete `scenes.js`, nothing else. Do not edit engine.js or index.html.
 If you cannot hear the audio, take all timing from the SRT and say nothing about the music's beat.
 
+
+## Visual & Motion Style Reference (`reference-style.mp4` & Shot Sheet)
+Every generated `scenes.js` file MUST replicate the exact visual style, character proportions, and motion pacing demonstrated in:
+- **`reference-style.mp4`** (motion rhythm, camera zoom speed, subtle idle bobbing, lip-sync cadence, and scene transition timing)
+- **`Exact character & video style ref first_30_seconds_shot_sheet.jpg`** (moody dark sets, warm spotlight cones, round white heads with thick dark outlines, outfits, and bottom-centered captions)
+- **User-Attached Overrides:** If the user attaches extra reference videos or screenshots in the chat, adopt their specific scene choreography and mood while preserving this engine's character rig and drawing syntax.
+
+
 ## Story rules
 - Act out every idea with characters, props, light and camera. It must read with the sound off.
 - The only always-on text is the plain subtitles. No fact cards, titles, chips, floating labels or stamps.
