@@ -16,11 +16,13 @@ Every generated `scenes.js` file MUST replicate the exact visual style, characte
 
 ## Story rules
 - Act out every idea with characters, props, light and camera. It must read with the sound off.
-- The only always-on text is the plain subtitles. No fact cards, titles, chips, floating labels or stamps.
-- In-scene text: one short piece at a time, on a prop (door sign, phone screen).
+- Keep subtitles as the only always-on text. Use `sc.title` sparingly for a clean chapter/header overlay when the script calls for one; avoid fact cards, chips, floating labels and stamps.
+- In-scene text belongs on a relevant prop (for example a door sign, phone, scroll, book, card or monitor), one short piece at a time.
 - Hook (0-3 s), problem, twist, payoff, closing question or turn. One hero, at most two others.
 - Original characters: one costume colour plus one hair or hat detail each, kept fixed. Never copy a channel or a known character.
 - Facts must be checked against a primary source; never invent statistics.
+- Actively invent custom props, environments, accessories, held items and effects to illustrate the specific objects, settings and actions in `script.txt` or `lyrics.txt` and the `.srt`; do not force a scene to use only the presets below.
+- Match the reference with `INK = '#16161d'`, thick dark-ink outlines (usually `5–7` canvas units), rounded shapes and the engine's `path`, `oval`, `box`, `words` and `light` helpers. Keep custom drawings coherent with the white-headed stick-figure rig and moody lighting.
 
 ## Timing
 - Cut every 2.5-4 s, on SRT cue starts. Scenes are back to back with no gaps and cover the whole audio.
@@ -31,24 +33,30 @@ Every generated `scenes.js` file MUST replicate the exact visual style, characte
 `window.STORYBOARD = { partSeconds:60, chunk:true, subtitles:[{start,end,text}], scenes:[...] }`
 (`subtitles` is only a fallback when no SRT is loaded.)
 
-Scene: `{ start, end, bg, camera:{z0,z1,fx,fy}, light:{x,y,tx,spread,color}, weather, shake:[seconds], dip, actors:[], props:[] }`
-- bg: stage, street, room, park
+Scene: `{ start, end, bg, camera:{z0,z1,fx,fy}, light:{x,y,tx,spread,color}, weather, shake:[seconds], dip, title, effect, actors:[], props:[] }`
+- `bg`: built-in `stage`, `street`, `room`, `park`, `office`, `temple`, `ship`, `void`; or a custom `(ctx, W, H, G, t) => { ... }` Canvas 2D function for a script-specific setting, sky, map, architecture or other environment.
 - weather: dust (default), rain, confetti
 - camera: one slow push, z 1.00 to 1.14; fx, fy are fractions
 - light color: 6-digit hex; one light per scene
 - dip: true = 2 black frames before a reveal
+- `light` adds the built-in motivated spotlight. Add custom light shapes in `bg` or `effect` when the story needs more lighting.
+- `title`: optional string or `{text, color, size, x, y}` chapter/header overlay. `x` is a width fraction; `y` is a canvas coordinate. Keep it short and legible.
+- `effect`: optional `(ctx, t, W, H) => { ... }` drawn over the scene for custom particles, fog, thought bubbles, shockwaves or other atmospheric action.
 
-Actor: `{ x, y, scale, facing, coat, hair, hairColor, hat, hatColor, scarf, glasses, labCoat, mood, look:[px,px], armL, armR, elbowL, elbowR, headTilt, sweat, hold, holdColor }`
-- hair: tuft, bun, short, long, none. hat: cap, beanie
+Actor: `{ x, y, scale, facing, coat, hair, hairColor, hat, hatColor, hatBand, hood, hoodColor, crown, crownColor, aura, customAccessory, hold, holdColor, holdCustom, scarf, glasses, labCoat, mood, look:[px,px], armL, armR, elbowL, elbowR, headTilt, sweat }`
+- hair: tuft, bun, short, long, none. hat: cap, beanie, tophat; `hatBand` colors the tophat band. `hood`, `crown` and `aura` add a hood, crown and `'#hex'` glow.
+- `customAccessory: (ctx, hy) => { ... }` draws any custom hat, mask, halo or wearable in the character's local coordinates; `hy` is the head center's y coordinate. `holdCustom: (ctx) => { ... }` draws a custom item at the character's right hand. Use the `ctx` argument and save/restore context state if changing it.
 - mood: neutral, worried, sly, happy, surprised, sad, angry
 - arms: degrees from hanging, positive = forward. facing: 1 right, -1 left
 - A changing x makes the figure walk.
 
-Prop: `{ type, x, y, scale, at, color, text, open, front }`
-- type: door (open 0-1, text), table, lamp, phone (text), orb, mic, coin, wallet. `at` = pop-in second. door, table and lamp sit at their base.
+Prop: `{ type, x, y, scale, at, color, text, open, progress, front }`
+- Built-in types: door (open 0-1, text), table, lamp, phone (text), orb, mic, coin, wallet, cane, scroll (text), book (text, `progress` 0-1 for typewriter reveal), card (text, color), monitor (color, optional text). `at` = pop-in second. door, table and lamp sit at their base.
+- Make unlimited story-specific props with `{type:'custom', draw:(ctx,o)=>{ ... }}`. The engine calls `draw` in the prop's translated/scaled coordinate system; `o` contains the scene prop fields and current time `o.t`. Use Canvas 2D vector drawing and the `path`, `oval`, `box`, `words` and `light` helpers for the reference style.
+- `sc.bg` custom functions receive `(ctx, W, H, G, t)`; `sc.effect` receives `(ctx, t, W, H)`. These hooks can draw custom sets, weather, particles, atmospheric effects or motivated light.
 
 ## Keyframes
-Any actor value, and prop x, y, scale, open, text, color: `[[second,value],...]`, using absolute seconds. Numbers ease; text switches.
+Any actor value, and prop x, y, scale, open, text, color, progress: `[[second,value],...]`, using absolute seconds. Numbers ease; text switches.
 
 ## Layout
 x is 0-1 across the width; y is a fraction of height added to the ground line (negative = up).
