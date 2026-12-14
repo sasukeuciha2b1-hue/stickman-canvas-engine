@@ -11,6 +11,26 @@
     mystic: { coat: '#514080', hair: 'long', hairColor: '#252137', hood: true, hoodColor: '#31284c', aura: '#8fd0ff' },
     crowd: { coat: '#667080', hair: 'tuft', hairColor: '#4a3428' }
   };
+  const HAIRSTYLES = Object.freeze(['none','spiky','messy','parted','curly','buzz','mohawk','bob','longStraight','ponytail','twinTails','bun','braid']);
+  const OUTFITS = Object.freeze(['none','casual','hoodie','suit','schoolUniform','labCoat','pajamas','trenchCoat','armor','cape','robe','military','kingRobe']);
+  const BUILDS = Object.freeze(['slim','athletic','stocky','muscular']);
+  const EYEWEAR = Object.freeze(['none','glasses','sunglasses','monocle','eyepatch','visor']);
+  const FACIAL_HAIR = Object.freeze(['none','mustache','beard','goatee']);
+  const FACE_MARKS = Object.freeze(['none','scar','blush','bandaid']);
+  const HEADGEAR = Object.freeze(['none','cap','beanie','crown','helmet','hood','headband','horns','halo']);
+  const BACK_GEAR = Object.freeze(['none','backpack','swordSheath','wings']);
+  const CHARACTER_PRESETS = Object.freeze({
+    readerHero:{hair:'messy',hairColor:'#4a3428',outfit:'casual',outfitColor:'#e5674a',build:'slim',eyewear:'none'},
+    regressor:{hair:'spiky',hairColor:'#252137',outfit:'hoodie',outfitColor:'#514080',build:'athletic',eyewear:'none'},
+    businessman:{hair:'parted',hairColor:'#302a2a',outfit:'suit',outfitColor:'#263d57',accentColor:'#d7b16b',build:'slim'},
+    student:{hair:'ponytail',hairColor:'#4a3428',outfit:'schoolUniform',outfitColor:'#315b72',accentColor:'#e5674a',build:'slim'},
+    scientist:{hair:'bob',hairColor:'#392f3f',outfit:'labCoat',outfitColor:'#f4f4f2',build:'slim',eyewear:'glasses'},
+    knight:{hair:'none',outfit:'armor',outfitColor:'#697486',accentColor:'#d7b16b',build:'muscular',hat:'helmet',backGear:'swordSheath'},
+    wizard:{hair:'longStraight',hairColor:'#252137',outfit:'robe',outfitColor:'#514080',accentColor:'#8fd0ff',hat:'hood',build:'slim'},
+    king:{hair:'longStraight',hairColor:'#302033',outfit:'kingRobe',outfitColor:'#5b3f8c',accentColor:'#f5c331',hat:'crown',build:'slim'},
+    detective:{hair:'parted',hairColor:'#463326',outfit:'trenchCoat',outfitColor:'#71614f',build:'athletic',eyewear:'monocle'},
+    ninja:{hair:'mohawk',hairColor:'#252137',outfit:'military',outfitColor:'#202735',build:'slim',hat:'headband',backGear:'swordSheath'}
+  });
   const EXPRESSIONS = {
     neutral:    { eye: 10, pupil: 1, brow: 0, mouth: 0, blush: 0 },
     happy:      { eye: 9, pupil: 1, brow: -3, mouth: 1, blush: .2 },
@@ -574,7 +594,8 @@
     return scene;
   }
 
-  function drawFace(h, mood, look, blink, cy, t, mouthOpen, eyes, mouth) {
+  function drawFace(h, mood, look, blink, cy, t, mouthOpen, eyes, mouth, inkColor) {
+    const ink = inkColor || INK;
     const e = expressionState(mood, t, blink), [lx, ly] = look || [0, 0];
     if (eyes === 'closed' || eyes === 'dead') e.eye = 1.5;
     if (eyes === 'happy') e.eye = 5;
@@ -587,16 +608,16 @@
         h.oval(x,y,8,8,'#fff2a1',3);
         h.path(`M${x-13},${y}L${x+13},${y}M${x},${y-13}L${x},${y+13}`,'',3,'#fff2a1');
       } else if (eyes === 'closed') h.path(`M${x-8},${y}Q${x},${y+7} ${x+8},${y}`,'',4);
-      else if (eyes !== 'dead') h.oval(x, y, 6.5 * e.pupil, Math.max(1.5, e.eye), INK);
+      else if (eyes !== 'dead') h.oval(x, y, 6.5 * e.pupil, Math.max(1.5, e.eye), ink);
       const bx = side * 22 + lx, by = cy - 30 + ly;
       h.path(`M${bx-side*12},${by+e.brow}L${bx+side*12},${by-e.brow*.25}`,'',6);
     }
     const x = lx * .8, y = cy + 26 + ly * .6, open = mouthOpen === undefined ? 0 : mouthOpen;
-    if (mouth === 'gasp' || mouth === 'yawn') h.oval(x,y+2,mouth==='yawn'?12:8,mouth==='yawn'?10:9,INK);
+    if (mouth === 'gasp' || mouth === 'yawn') h.oval(x,y+2,mouth==='yawn'?12:8,mouth==='yawn'?10:9,ink);
     else if (mouth === 'grit') h.path(`M${x-14},${y}L${x+14},${y}M${x-10},${y-4}L${x-10},${y+4}M${x},${y-4}L${x},${y+4}M${x+10},${y-4}L${x+10},${y+4}`,'',3);
     else if (mouth === 'smile') h.path(`M${x-14},${y-3}Q${x},${y+13} ${x+14},${y-3}`,'',5.5);
     else if (mouth === 'frown') h.path(`M${x-12},${y+5}Q${x},${y-5} ${x+12},${y+5}`,'',5.5);
-    else if (mouth === 'talk' || e.mouth > 1 || open > .1) h.oval(x, y + 2, 7 + open * 5, 3 + Math.max(e.mouth, 0) * 2 + open * 6, INK);
+    else if (mouth === 'talk' || e.mouth > 1 || open > .1) h.oval(x, y + 2, 7 + open * 5, 3 + Math.max(e.mouth, 0) * 2 + open * 6, ink);
     else if (e.mouth > 0) h.path(`M${x-14},${y-3}Q${x},${y+13+e.mouth*2} ${x+14},${y-3}`,'',5.5);
     else if (e.mouth < 0) h.path(`M${x-12},${y+5}Q${x},${y-5+e.mouth*2} ${x+12},${y+5}`,'',5.5);
     else h.path(`M${x-9},${y}L${x+9},${y}`,'',5.5);
@@ -611,7 +632,8 @@
     INK, SKIN, CHARACTERS, EXPRESSIONS, ACTIONS: Object.freeze(ACTIONS), POSES: Object.freeze(POSES),
     PROPS, LIGHTING, BACKGROUNDS, background: BACKGROUNDS,
     EFFECTS, effects: EFFECTS, EFFECT_NAMES, BACKGROUND_NAMES,
-    INTERACTIONS, CHARACTER_SIZES, EYES, MOUTHS, actionState, expressionState, drawFace, keyframe,
+    INTERACTIONS, CHARACTER_SIZES, EYES, MOUTHS, HAIRSTYLES, OUTFITS, BUILDS, EYEWEAR,
+    FACIAL_HAIR, FACE_MARKS, HEADGEAR, BACK_GEAR, CHARACTER_PRESETS, actionState, expressionState, drawFace, keyframe,
     interact, withInteractions, withCamera
   });
 })(typeof window !== 'undefined' ? window : globalThis);
