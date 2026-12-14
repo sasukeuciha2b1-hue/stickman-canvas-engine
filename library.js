@@ -30,15 +30,38 @@
     sleeping:   { eye: 2, pupil: 0, brow: 0, mouth: 0, blush: 0 },
     dead:       { eye: 4, pupil: 0, brow: 0, mouth: -2, blush: 0 }
   };
+  const CHARACTER_SIZES = Object.freeze({ tiny: .45, child: .68, teen: .88, adult: 1, tall: 1.18, giant: 1.85 });
+  const EYES = Object.freeze(['normal','happy','angry','sad','shocked','closed','deadpan','sparkle']);
+  const MOUTHS = Object.freeze(['neutral','talk','smile','frown','gasp','yawn','grit']);
   const ACTIONS = [
     'idle', 'walk', 'run', 'talk', 'eat', 'drink', 'type', 'write',
     'slash', 'block', 'castSpell', 'powerUp', 'kneel',
     'checkPhone', 'present',
     'march', 'salute', 'speech',
     'drive', 'slump', 'wave', 'jump',
-    'handshake', 'highFive', 'clash', 'backToBack', 'whisper'
+    'handshake', 'highFive', 'clash', 'backToBack', 'whisper',
+    'stand', 'standAlert', 'standSlouch', 'lay', 'laySide', 'sleep', 'wakeUp', 'faint', 'sneak',
+    'stretch', 'cry', 'laugh', 'shrug', 'nod', 'shakeHead', 'carry', 'push', 'fall'
   ];
-  const POSES = ['thinking', 'scared', 'point', 'armsCrossed', 'handsUp', 'headache', 'sit', 'bow'];
+  const POSES = ['thinking', 'scared', 'point', 'armsCrossed', 'handsUp', 'headache', 'sit', 'bow',
+    'stand','standAlert','standSlouch','lay','laySide','sleep','wakeUp','faint','sneak'];
+  const INTERACTIONS = Object.freeze({
+    handshake:{a:'handshake',b:'handshake',spacing:1.05,contact:'spark'},
+    highFive:{a:'highFive',b:'highFive',spacing:1.12,contact:'impact'},
+    hug:{a:'hug',b:'hug',spacing:.72,contact:'heart'},
+    shoulderPat:{a:'shoulderPat',b:'idle',spacing:.92,contact:'heart'},
+    whisper:{a:'whisper',b:'whisper',spacing:.88,contact:'thought'},
+    toast:{a:'toast',b:'toast',spacing:1.05,contact:'spark'},
+    handItem:{a:'handItem',b:'handItem',spacing:1,contact:'spark'},
+    swordClash:{a:'swordClash',b:'swordClash',spacing:1.12,contact:'sparks'},
+    punchBlock:{a:'punch',b:'block',spacing:1.08,contact:'impact'},
+    pushShove:{a:'push',b:'stumble',spacing:1.02,contact:'impact'},
+    argue:{a:'argue',b:'argue',spacing:1.08,contact:'anger'},
+    helpUp:{a:'helpUp',b:'helpedUp',spacing:.92,contact:'heart'},
+    carryPerson:{a:'carryPerson',b:'carried',spacing:.66,contact:'heart'},
+    comfort:{a:'comfort',b:'comforted',spacing:.86,contact:'heart'},
+    backToBack:{a:'backToBack',b:'backToBack',spacing:.78,contact:'spark',backToBack:true}
+  });
   const LIGHTING = {
     spotlight: { color: '#fff0c8', spread: .2, glow: '#ffd36b', intensity: .28 },
     bloodMoon: { color: '#ec4358', spread: .34, glow: '#d21f3c', intensity: .24, atmosphere: '#3e101c' },
@@ -86,7 +109,7 @@
     const requested = keyframe(action, t, 'idle');
     const selected = ACTIONS.includes(requested) ? requested : 'idle';
     const pose = keyframe(poseValue, t, '') || (POSES.includes(requested) ? requested : '');
-    let start = t;
+    let start = actor.actionStart === undefined ? t : actor.actionStart;
     if (Array.isArray(action) && Array.isArray(action[0])) {
       for (const frame of action) if (frame[0] <= t && frame[1] === requested) start = frame[0];
     }
@@ -126,6 +149,35 @@
     if (selected === 'clash') Object.assign(result, { armL: -72, armR: 72, elbowL: 12, elbowR: -12, clash: 1, bob: s * 3 });
     if (selected === 'backToBack') Object.assign(result, { backToBack: 1, armL: -38, armR: 38, elbowL: 20, elbowR: -20 });
     if (selected === 'whisper') Object.assign(result, { armR: 112, elbowR: -72, headTilt: -18, look: [16, 0], whisper: 1, mood: 'sly' });
+    const stance = selected === 'idle' ? pose : selected;
+    if (stance === 'stand') Object.assign(result, { bodyAngle: 0, sitting: false, armL: -10, armR: 10 });
+    if (stance === 'standAlert') Object.assign(result, { bodyAngle: 0, sitting: false, armL: -24, armR: 24, elbowL: 12, elbowR: -12, mood: 'surprised' });
+    if (stance === 'standSlouch') Object.assign(result, { bodyAngle: 0, sitting: false, bodyTilt: 8, headTilt: 9, armL: -4, armR: 4, mood: 'sad' });
+    if (stance === 'lay') Object.assign(result, { bodyAngle: -90, lying: true, armL: -20, armR: 20, bob: 0 });
+    if (stance === 'laySide') Object.assign(result, { bodyAngle: -90, lying: true, sideLying: true, armL: -18, armR: 24, bob: 0 });
+    if (stance === 'sleep') Object.assign(result, { bodyAngle: -90, lying: true, sleeping: true, eyes: 'closed', mood: 'sleeping', bob: Math.sin(t * 2) * 2 });
+    if (stance === 'wakeUp') {
+      const progress = Math.max(0, Math.min(1, (t - start) / 1.8));
+      const eased = progress * progress * (3 - 2 * progress);
+      Object.assign(result, { bodyAngle: -90 * (1 - eased), sitting: progress > .55, eyes: progress > .82 && Math.sin(t * 28) > .25 ? 'closed' : 'normal',
+        armL: -145 * (1 - eased) - 25 * eased, armR: 145 * (1 - eased) + 25 * eased, elbowL: -15 * eased, elbowR: 15 * eased,
+        bob: Math.sin(t * 4) * 2, mood: progress < .7 ? 'sleeping' : 'surprised' });
+    }
+    if (stance === 'faint') {
+      const progress = Math.max(0, Math.min(1, (t - start) / 1.1));
+      Object.assign(result, { bodyAngle: -90 * progress, lying: progress > .75, eyes: progress > .8 ? 'closed' : 'shocked',
+        armL: -100 * progress, armR: 105 * progress, mood: 'shocked', bob: 0 });
+    }
+    if (stance === 'sneak') Object.assign(result, { crouching: true, walk: phase * .55, bodyTilt: 18, armL: -35 + s * 12, armR: 25 - s * 12, headTilt: -8, mood: 'thinking' });
+    if (selected === 'stretch') Object.assign(result, { armL: -145 + s * 7, armR: 145 - s * 7, elbowL: 8, elbowR: -8, headTilt: -5 });
+    if (selected === 'cry') Object.assign(result, { armL: -52, armR: 52, elbowL: -95, elbowR: 95, mood: 'crying', eyes: 'sad', tears: 1, headTilt: 8 });
+    if (selected === 'laugh') Object.assign(result, { armL: 42, armR: -42, elbowL: 65, elbowR: -65, mouthOpen: abs, mood: 'laughing', eyes: 'happy', bob: abs * 8 });
+    if (selected === 'shrug') Object.assign(result, { armL: -65, armR: 65, elbowL: 65, elbowR: -65, mood: 'confused', headTilt: s * 5 });
+    if (selected === 'nod') Object.assign(result, { headTilt: s * 12, mood: 'happy' });
+    if (selected === 'shakeHead') Object.assign(result, { headTilt: s * 15, mood: 'worried' });
+    if (selected === 'carry') Object.assign(result, { armL: -25, armR: 25, elbowL: 75, elbowR: -75, carrying: 1 });
+    if (selected === 'push') Object.assign(result, { armL: 70, armR: 85, elbowL: -15, elbowR: -15, pushing: 1, bodyTilt: -9 });
+    if (selected === 'fall') Object.assign(result, { bodyAngle: -90 * Math.max(0, Math.min(1, (t - start) / .8)), falling: 1, bob: 0 });
     return result;
   }
 
@@ -289,8 +341,41 @@
         box(-125,-420,250,420,4,color||'#543e32',7);
         for(let y=-320;y<0;y+=105){box(-112,y,224,10,2,'#765844',3);for(let x=-94;x<92;x+=45)box(x,y-74,35,70,2,['#7d4d52','#48677a','#b48a47'][Math.abs(x/45)%3|0],3)} break;
       case 'bed':
-        box(-220,-90,440,44,12,color||'#596a81',6);box(-200,-178,125,94,22,'#f4f1e8',5);
-        path('M-210,-45L-200,0M190,-45L200,0','',13,'#5b483b');break;
+        box(-240,-74,480,48,12,color||'#596a81',6);box(-220,-166,130,86,20,o.pillowColor||'#f4f1e8',5);
+        path('M-226,-105Q-90,-150 220,-105L220,-50Q-15,-80 -226,-50Z',o.blanketColor||'#71829a',5);
+        box(-250,-235,500,40,9,color||'#596a81',6);path('M-220,-30L-214,0M220,-30L214,0','',12,'#5b483b');break;
+      case 'pillow':
+        box(-82,-45,164,90,25,color||'#f4f1e8',5);path('M-62,-24Q0,-40 62,-24M-62,24Q0,40 62,24','',3,'#c7ccd4');break;
+      case 'couch':
+        box(-220,-112,440,100,24,color||'#596a81',7);box(-250,-190,95,170,24,color||'#596a81',7);box(155,-190,95,170,24,color||'#596a81',7);
+        box(-210,-26,420,28,8,'#5b483b',5);path('M-190,-20L-200,0M190,-20L200,0','',12,'#5b483b');break;
+      case 'alarmClock': {
+        const shake=o.ring?Math.sin((o.t||0)*42)*7:0;h.ctx.save();h.ctx.translate(shake,0);
+        oval(0,0,66,54,color||'#e5674a',6);oval(0,0,46,36,'#f4f1e8',4);path('M0,0L0,-24M0,0L22,8','',5,'#343945');
+        oval(-48,-58,17,14,'#d7b16b',4);oval(48,-58,17,14,'#d7b16b',4);
+        if(o.ring){for(let i=0;i<3;i++)path(`M${-78-i*8},${-8-i*6}l-12,-6m${176+i*16},12l12,-6`,'',4,'#f5c331')}
+        h.ctx.restore();break;
+      }
+      case 'wardrobe':
+        box(-120,-300,240,600,8,color||'#70482d',7);path('M0,-294L0,294M-90,-220L-18,-220M18,-220L90,-220','',5,'#c7ae7c');oval(-20,0,5,5,'#d7b16b',3);oval(20,0,5,5,'#d7b16b',3);break;
+      case 'mirror':
+        box(-112,-190,224,380,70,'#70482d',8);oval(0,-4,88,152,'rgba(143,208,255,.2)',4);path('M-48,-100L-20,-60M32,48L60,88','',5,'rgba(255,255,255,.65)');break;
+      case 'stairs':
+        for(let i=0;i<8;i++)box(-140+i*34,70-i*34,70,34,2,color||'#765844',4);
+        path('M-150,80L140,-210','',8,'#5b483b');break;
+      case 'hospitalBed':
+        box(-220,-118,440,38,10,'#dce5ec',6);box(-205,-180,112,72,16,'#f4f1e8',5);box(-95,-104,284,42,12,color||'#8fd0ff',4);
+        path('M-200,-80L-205,0M200,-80L205,0M-235,-80L-235,0M235,-80L235,0','',10,'#697486');
+        path('M-220,-120L-220,-250M-220,-250L220,-250L220,-120','',6,'#697486');break;
+      case 'building': case 'landmark': {
+        const floors=Math.max(2,Math.min(12,Number(o.floors)||5)),height=floors*95;
+        box(-150,-height,300,height,4,color||'#475265',7);box(-170,-height-22,340,26,4,'#596273',6);
+        for(let y=-height+24;y<-20;y+=95)for(let x=-110;x<=110;x+=74)box(x,y,42,58,5,o.windowColor||'#a9d8e8',3);
+        box(-162,-26,324,30,2,'#303847',5);break;
+      }
+      case 'ivStand':
+        path('M0,90L0,-170M-50,90L50,90M0,-170L42,-170','',8,'#697486');box(30,-230,54,94,10,'#dce5ec',5);
+        path('M58,-136L58,-54Q58,-24 26,-24','',4,'#78aeca');break;
       case 'throne':
         box(-112,-320,224,340,26,color||'#70474d',8);box(-146,-104,292,40,12,'#b18a46',7);
         path('M-98,-100L-110,0M98,-100L110,0','',14,'#74512c');break;
@@ -352,14 +437,16 @@
     'dagger','spear','shield','staff','potion','portal','treasureChest','systemWindow','constellationStar',
     'laptop','tv','camera','microphoneStand','headphones','serverRack','rocket','chart','briefcase','newspaper',
     'globe','mapScroll','flag','cannon','crown','scales','torch','compass',
-    'car','train','bus','bicycle','umbrella','backpack','guitar','suitcase','plate'
+    'car','train','bus','bicycle','umbrella','backpack','guitar','suitcase','plate',
+    'pillow','couch','alarmClock','wardrobe','mirror','stairs','hospitalBed','ivStand','building','landmark'
   ];
   const props = Object.fromEntries(PROP_NAMES.map(name => [name, (helpers, options) => drawProp(name, helpers, options || {})]));
   props.phone = props.mobile;
   const PROPS = Object.freeze(props);
 
   const BACKGROUND_NAMES = [
-    'ruins','dungeon','starryAbyss','newsroom','lab','cyberGrid','throneRoom','battlefield','library','subway','cafe','classroom','beach'
+    'ruins','dungeon','starryAbyss','newsroom','lab','cyberGrid','throneRoom','battlefield','library','subway','cafe','classroom','beach',
+    'bedroom','livingRoom','kitchen','hospital','rooftop'
   ];
   function drawBackground(name, ctx, W, H, G, t) {
     const path = (d, fill, lw, stroke) => { const p = new Path2D(d); ctx.lineJoin = ctx.lineCap = 'round'; if(fill){ctx.fillStyle=fill;ctx.fill(p)} if(lw){ctx.lineWidth=lw;ctx.strokeStyle=stroke||INK;ctx.stroke(p)} };
@@ -417,6 +504,28 @@
       ctx.fillStyle='#67aab7';ctx.fillRect(-200,-200,W,G-90);ctx.fillStyle='#d5b777';ctx.fillRect(-200,G-90,W+400,H);
       ctx.fillStyle='#e7eee6';for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(i*W/7,G-110);ctx.quadraticCurveTo(i*W/7+100,G-150,i*W/7+180,G-110);ctx.strokeStyle='#e7eee6';ctx.lineWidth=10;ctx.stroke()}
       ctx.fillStyle='#1b5962';ctx.fillRect(-200,G-100,W+400,12);
+    }else if(name==='bedroom'){
+      ctx.fillStyle='#24253b';ctx.fillRect(-200,-200,W+400,H+400);box(W*.12,G-660,W*.3,420,12,'#293951',8);box(W*.16,G-620,W*.22,340,8,'#87a8c3',5);
+      box(W*.58,G-220,W*.3,138,20,'#596a81',8);box(W*.59,G-330,W*.28,120,14,'#f4f1e8',6);
+      for(let i=0;i<3;i++){const x=W*(.18+i*.06);path(`M${x},-80L${x},${G-520}`,'',4,'#70482d');oval(x,G-500,32,26,'#ffd36b',4)}
+    }else if(name==='livingRoom'){
+      ctx.fillStyle='#30251f';ctx.fillRect(-200,-200,W+400,H+400);box(W*.16,G-260,W*.52,190,26,'#596a81',8);box(W*.14,G-360,W*.56,130,24,'#596a81',8);
+      box(W*.74,G-560,W*.2,290,8,'#70482d',7);for(let i=0;i<4;i++)box(W*(.76+i*.045),G-530,36,180,4,['#7d4d52','#48677a','#b48a47'][i%3],3);
+      box(W*.3,G-690,W*.36,310,8,'#4c3328',7);box(W*.32,G-670,W*.32,270,4,'#354357',3);
+    }else if(name==='kitchen'){
+      ctx.fillStyle='#34343a';ctx.fillRect(-200,-200,W+400,H+400);box(W*.08,G-320,W*.84,220,4,'#d7d1c2',7);box(W*.1,G-640,W*.8,250,6,'#596273',7);
+      for(let i=0;i<5;i++){const x=W*(.13+i*.16);box(x,G-300,150,180,6,'#8e928e',5);oval(x+75,G-280,44,12,'#343945',4)}
+      box(W*.36,G-490,W*.3,160,6,'#343945',7);box(W*.39,G-470,W*.24,120,4,'#25272c',4);
+    }else if(name==='hospital'){
+      ctx.fillStyle='#dce5e7';ctx.fillRect(-200,-200,W+400,H+400);box(W*.1,G-690,W*.8,390,10,'#edf2f2',8);
+      for(let i=0;i<5;i++){const x=W*(.18+i*.16);box(x,G-650,130,250,10,'#c7d7dc',6);box(x+14,G-632,102,214,4,'#f8fbfb',3)}
+      box(W*.16,G-260,W*.68,100,12,'#c4d2d7',7);ctx.strokeStyle='#36a99b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.57,G-440);
+      const pulse=Math.floor(t*2)%16;
+      for(let i=0;i<16;i++){const x=W*.57+i*W*.018,beat=(i-pulse+16)%16,y=G-440+(beat===2?-46:beat===3?14:0);ctx.lineTo(x,y)}ctx.lineTo(W*.9,G-440);ctx.stroke();
+    }else if(name==='rooftop'){
+      ctx.fillStyle='#151a2b';ctx.fillRect(-200,-200,W+400,G-90);for(let i=0;i<100;i++){const x=(i*157)%W,y=(i*97)%Math.max(1,G-220);oval(x,y,2,2,'rgba(255,255,255,.7)',0)}
+      ctx.fillStyle='#292c38';ctx.fillRect(-200,G-270,W+400,H+400);box(-200,G-330,W+400,70,0,'#383d4b',6);
+      for(let i=0;i<9;i++){const x=i*W/8;box(x,G-620-rnd(i)*270,150,300,0,'#202633',5);for(let j=0;j<4;j++)box(x+20+j*30,G-580,14,24,2,'#d7b16b',0)}
     }
   }
   const BACKGROUNDS = Object.freeze(Object.fromEntries(BACKGROUND_NAMES.map(name => [name, (ctx,W,H,G,t) => drawBackground(name,ctx,W,H,G,t)])));
@@ -446,16 +555,48 @@
   const EFFECT_NAMES = ['embers','snow','speedLines','vignette','flash','glitch','shockwave'];
   const EFFECTS = Object.freeze(Object.fromEntries(EFFECT_NAMES.map(name => [name, (ctx,t,W,H) => drawEffect(name,ctx,t,W,H)])));
 
-  function drawFace(h, mood, look, blink, cy, t, mouthOpen) {
+  function interact(scene, actorA, actorB, type, options = {}) {
+    if (!scene || !INTERACTIONS[type]) throw new TypeError(`Unknown scene interaction: ${type}`);
+    const item = { actorA, actorB, type, options };
+    (scene.interactions || (scene.interactions = [])).push(item);
+    return item;
+  }
+  function withInteractions(scene) {
+    scene.interactions = scene.interactions || [];
+    scene.interact = (actorA, actorB, type, options) => interact(scene, actorA, actorB, type, options);
+    return scene;
+  }
+  function withCamera(scene) {
+    scene.camera = options => {
+      scene.cameraSettings = { ...(scene.cameraSettings || {}), ...options };
+      return scene;
+    };
+    return scene;
+  }
+
+  function drawFace(h, mood, look, blink, cy, t, mouthOpen, eyes, mouth) {
     const e = expressionState(mood, t, blink), [lx, ly] = look || [0, 0];
+    if (eyes === 'closed' || eyes === 'dead') e.eye = 1.5;
+    if (eyes === 'happy') e.eye = 5;
+    if (eyes === 'shocked') e.eye = 15;
+    if (eyes === 'sad') e.brow = 7;
+    if (eyes === 'angry') e.brow = -9;
     for (const side of [-1, 1]) {
       const x = side * 21 + lx, y = cy - 4 + ly + (e.gaze || 0);
-      h.oval(x, y, 6.5 * e.pupil, Math.max(1.5, e.eye), INK);
+      if (eyes === 'sparkle') {
+        h.oval(x,y,8,8,'#fff2a1',3);
+        h.path(`M${x-13},${y}L${x+13},${y}M${x},${y-13}L${x},${y+13}`,'',3,'#fff2a1');
+      } else if (eyes === 'closed') h.path(`M${x-8},${y}Q${x},${y+7} ${x+8},${y}`,'',4);
+      else if (eyes !== 'dead') h.oval(x, y, 6.5 * e.pupil, Math.max(1.5, e.eye), INK);
       const bx = side * 22 + lx, by = cy - 30 + ly;
       h.path(`M${bx-side*12},${by+e.brow}L${bx+side*12},${by-e.brow*.25}`,'',6);
     }
     const x = lx * .8, y = cy + 26 + ly * .6, open = mouthOpen === undefined ? 0 : mouthOpen;
-    if (e.mouth > 1 || open > .1) h.oval(x, y + 2, 7 + open * 5, 3 + Math.max(e.mouth, 0) * 2 + open * 6, INK);
+    if (mouth === 'gasp' || mouth === 'yawn') h.oval(x,y+2,mouth==='yawn'?12:8,mouth==='yawn'?10:9,INK);
+    else if (mouth === 'grit') h.path(`M${x-14},${y}L${x+14},${y}M${x-10},${y-4}L${x-10},${y+4}M${x},${y-4}L${x},${y+4}M${x+10},${y-4}L${x+10},${y+4}`,'',3);
+    else if (mouth === 'smile') h.path(`M${x-14},${y-3}Q${x},${y+13} ${x+14},${y-3}`,'',5.5);
+    else if (mouth === 'frown') h.path(`M${x-12},${y+5}Q${x},${y-5} ${x+12},${y+5}`,'',5.5);
+    else if (mouth === 'talk' || e.mouth > 1 || open > .1) h.oval(x, y + 2, 7 + open * 5, 3 + Math.max(e.mouth, 0) * 2 + open * 6, INK);
     else if (e.mouth > 0) h.path(`M${x-14},${y-3}Q${x},${y+13+e.mouth*2} ${x+14},${y-3}`,'',5.5);
     else if (e.mouth < 0) h.path(`M${x-12},${y+5}Q${x},${y-5+e.mouth*2} ${x+12},${y+5}`,'',5.5);
     else h.path(`M${x-9},${y}L${x+9},${y}`,'',5.5);
@@ -470,6 +611,7 @@
     INK, SKIN, CHARACTERS, EXPRESSIONS, ACTIONS: Object.freeze(ACTIONS), POSES: Object.freeze(POSES),
     PROPS, LIGHTING, BACKGROUNDS, background: BACKGROUNDS,
     EFFECTS, effects: EFFECTS, EFFECT_NAMES, BACKGROUND_NAMES,
-    actionState, expressionState, drawFace, keyframe
+    INTERACTIONS, CHARACTER_SIZES, EYES, MOUTHS, actionState, expressionState, drawFace, keyframe,
+    interact, withInteractions, withCamera
   });
 })(typeof window !== 'undefined' ? window : globalThis);

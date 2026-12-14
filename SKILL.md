@@ -33,27 +33,58 @@ Every generated `scenes.js` file MUST replicate the exact visual style, characte
 `window.STORYBOARD = { partSeconds:60, chunk:true, subtitles:[{start,end,text}], scenes:[...] }`
 (`subtitles` is only a fallback when no SRT is loaded.)
 
-Scene: `{ start, end, bg, camera:{z0,z1,fx,fy}, light:{x,y,tx,spread,color}, weather, shake:[seconds], dip, title, effect, actors:[], props:[] }`
+Scene: `{ start, end, bg, camera, light, weather, timeOfDay, shake:[seconds], dip, title, effect, actors:[], props:[], environment:[], interactions:[] }`
 - `bg`: built-in `stage`, `street`, `room`, `park`, `office`, `temple`, `ship`, `void`, or any library background preset below; or a custom `(ctx, W, H, G, t) => { ... }` Canvas 2D function for a script-specific setting, sky, map, architecture or other environment.
-- weather: dust (default), rain, confetti
-- camera: one slow push, z 1.00 to 1.14; fx, fy are fractions
+- weather: `dust` (default), `rain`, `confetti`, `clear`, `snow`, `wind`, `sakura`
+- `timeOfDay`: `day`, `sunset`, or `night`
+- camera: legacy `{z0,z1,fx,fy}` remains supported; new camera can set `zoom`, `focusActor`, `panX`, `panY`, `shake`, and `splitScreen`
 - light color: 6-digit hex; one light per scene
 - dip: true = 2 black frames before a reveal
 - `light` adds the built-in motivated spotlight. Add custom light shapes in `bg` or `effect` when the story needs more lighting.
 - `title`: optional string or `{text, color, size, x, y}` chapter/header overlay. `x` is a width fraction; `y` is a canvas coordinate. Keep it short and legible.
 - `effect`: optional `(ctx, t, W, H) => { ... }` custom effect, or one of the library string presets: `embers`, `snow`, `speedLines`, `vignette`, `flash`, `glitch`, `shockwave`.
 
-Actor: `{ x, y, scale, facing, coat, hair, hairColor, hat, hatColor, hatBand, hood, hoodColor, crown, crownColor, aura, customAccessory, hold, holdColor, holdCustom, scarf, glasses, labCoat, mood, look:[px,px], armL, armR, elbowL, elbowR, headTilt, sweat }`
+Actor: `{ id, x, y, scale, size, depth, depthFrom, depthTo, facing, bodyAngle, lookAt, eyes, mouth, emote, emoteText, coat, hair, hairColor, hat, hatColor, hatBand, hood, hoodColor, crown, crownColor, aura, customAccessory, hold, holdColor, holdCustom, blanketColor, scarf, glasses, labCoat, mood, look:[px,px], armL, armR, elbowL, elbowR, headTilt, sweat }`
 - hair: tuft, bun, short, long, none. hat: cap, beanie, tophat; `hatBand` colors the tophat band. `hood`, `crown` and `aura` add a hood, crown and `'#hex'` glow.
 - `customAccessory: (ctx, hy) => { ... }` draws any custom hat, mask, halo or wearable in the character's local coordinates; `hy` is the head center's y coordinate. `holdCustom: (ctx) => { ... }` draws a custom item at the character's right hand. Use the `ctx` argument and save/restore context state if changing it.
 - mood: neutral, worried, sly, happy, surprised, sad, angry
+- `bodyAngle`: degrees; `0` upright, `-90` or `90` horizontal. `lookAt` accepts another actor's `id`, `camera`, `up`, or `down`.
+- `eyes`: `normal`, `happy`, `angry`, `sad`, `shocked`, `closed`, `deadpan`, `sparkle`; `mouth`: `neutral`, `talk`, `smile`, `frown`, `gasp`, `yawn`, `grit`.
+- `emote`: `zzz`, `idea`, `question`, `exclamation`, `anger`, `heart`, `music`, `thought`; optional `emoteText` adds a short label.
+- Sizing/depth: `size` presets map to scale multipliers below; `depth`/`z` is `0` foreground to `1` horizon. `depthFrom`/`depthTo` animate distance over the scene. When a new sizing/depth/camera mode is used, omitted scale defaults to `1.0`; older scenes retain their historical defaults.
 - arms: degrees from hanging, positive = forward. facing: 1 right, -1 left
 - A changing x makes the figure walk.
 
-Prop: `{ type, x, y, scale, at, color, text, open, flip, progress, front }`
+Prop: `{ type, x, y, scale, size, depth, depthFrom, depthTo, heightScale, floors, at, color, text, open, flip, progress, front }`
 - Built-in types: `mobile` (glowing screen; `phone` remains an alias), `pen`, `pencil`, `inkwell`, `book` (typewriter text with `progress` 0-1), `notebook`, `scroll`, `card` (`symbol:'heart'|'star'`), `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door` (`open` 0-1), `window`, `lamp`, `streetlamp`, `clock`, `monitor`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`, `custom`. `at` = pop-in second. Most furniture is grounded at its base. Props can also be held with `hold:'mobile'` etc.
 - Make unlimited story-specific props with `{type:'custom', draw:(ctx,o)=>{ ... }}`. The engine calls `draw` in the prop's translated/scaled coordinate system; `o` contains the scene prop fields and current time `o.t`. Use Canvas 2D vector drawing and the `path`, `oval`, `box`, `words` and `light` helpers for the reference style.
 - `sc.bg` custom functions receive `(ctx, W, H, G, t)`; `sc.effect` receives `(ctx, t, W, H)`. These hooks can draw custom sets, weather, particles, atmospheric effects or motivated light.
+- `environment` (or `landmarks`) accepts prop-like set elements and participates in depth sorting. `building` and `landmark` props support `floors:2..12`, `heightScale`, `size`, `scale`, and `depth`. `depthHaze:false` disables distance haze.
+
+### New scene helpers
+Use the library helper wrappers when constructing scenes. They preserve the normal storyboard format while adding fluent `sc.interact(...)` and `sc.camera(...)` methods:
+```js
+const sc = STICKMAN_LIB.withCamera(STICKMAN_LIB.withInteractions({
+  start: 0, end: 4, actors: [{id:'a',x:.35}, {id:'b',x:.65}]
+}));
+sc.interact('a', 'b', 'handshake', { spacing: 1 });
+sc.camera({ zoom: 1.2, focusActor: 'a', panX: 0, panY: -.05, shake: 0, splitScreen: false });
+```
+Equivalent data can be supplied as `interactions:[{actorA:'a',actorB:'b',type:'hug',options:{}}]`. `camera` also accepts the existing `{z0,z1,fx,fy}` fields.
+
+| Cheat sheet | Names / values |
+|---|---|
+| New actions | `stand`, `standAlert`, `standSlouch`, `lay`, `laySide`, `sleep`, `wakeUp`, `faint`, `sneak`, `stretch`, `cry`, `laugh`, `shrug`, `nod`, `shakeHead`, `carry`, `push`, `fall` |
+| New poses | `stand`, `standAlert`, `standSlouch`, `lay`, `laySide`, `sleep`, `wakeUp`, `faint`, `sneak` |
+| Paired interactions | `handshake`, `highFive`, `hug`, `shoulderPat`, `whisper`, `toast`, `handItem`, `swordClash`, `punchBlock`, `pushShove`, `argue`, `helpUp`, `carryPerson`, `comfort`, `backToBack` |
+| Size presets | `tiny:.45`, `child:.68`, `teen:.88`, `adult:1`, `tall:1.18`, `giant:1.85` |
+| New home/medical props | `pillow`, `couch`, `alarmClock`, `wardrobe`, `mirror`, `stairs`, `hospitalBed`, `ivStand`, `building`, `landmark` |
+| New home backgrounds | `bedroom`, `livingRoom`, `kitchen`, `hospital`, `rooftop` |
+| Weather | `clear`, `rain`, `snow`, `wind`, `sakura` (also legacy `dust`, `confetti`) |
+| Emotes | `zzz`, `idea`, `question`, `exclamation`, `anger`, `heart`, `music`, `thought` |
+| Eyes / mouth | Eyes: `normal`, `happy`, `angry`, `sad`, `shocked`, `closed`, `deadpan`, `sparkle`; mouth: `neutral`, `talk`, `smile`, `frown`, `gasp`, `yawn`, `grit` |
+| Camera options | `zoom`, `focusActor`, `panX`, `panY`, `shake`, `splitScreen` |
+| Depth fields | `depth`/`z`, `depthFrom`, `depthTo`, `depthHaze`; buildings also use `floors` and `heightScale` |
 
 ## Keyframes
 Any actor value, and prop x, y, scale, open, text, color, progress: `[[second,value],...]`, using absolute seconds. Numbers ease; text switches.
@@ -63,11 +94,16 @@ Any actor value, and prop x, y, scale, open, text, color, progress: `[[second,va
 
 - **Character templates** — set `character:'protagonist'|'scholar'|'noble'|'captain'|'worker'|'mystic'|'crowd'` on an actor. Templates provide coat, hair, hats, glasses, scarf, tie, hood/crown, lab coat and/or aura as appropriate. Any actor field overrides its template. Supported hat names: `tophat`, `cap`, `beanie`; `hood:true`, `crown:true`, `glasses:true`, `scarf:'#hex'`, `tie:'#hex'`, and `aura:'#hex'` are independently available.
 - **Expressions** — `mood` supports `neutral`, `happy`, `laughing`, `sad`, `crying`, `angry`, `furious`, `worried`, `scared`, `terrified`, `surprised`, `shocked`, `sly`, `thinking`, `confused`, `sleeping`, and `dead`. Mood keyframes smoothly interpolate facial features. The rig adds timed blinks, pupil changes, blush, tears/sweat, and anger marks where appropriate.
-- **Actions** — Base: `idle`, `walk`, `run`, `talk`, `eat`, `drink`, `type`, `write`. Fantasy/action: `slash`, `block`, `castSpell`, `powerUp`, `kneel`. Tech/news/finance: `checkPhone`, `present`. History/war/geopolitics: `march`, `salute`, `speech`. Slice-of-life/travel: `drive`, `slump`, `wave`, `jump`. Two-character: `handshake`, `highFive`, `clash`, `backToBack`, `whisper`. Actions can be keyframed, for example `action:[[0,'walk'],[3,'thinking'],[6,'talk']]` (pose names are also accepted). Idle breathes; talk moves the mouth and gestures; eat/drink bring a hand toward the face; type alternates hands; write animates the writing arm. `walk`/`run` can replace old x-motion-driven walking when explicitly set.
-- **Poses** — `pose:'thinking'|'scared'|'point'|'armsCrossed'|'handsUp'|'headache'|'sit'|'bow'`, also keyframeable. Thinking/scared supply matching gaze or facial cues; scared trembles and sweats; sit bends the legs (place a `chair` prop beneath the actor).
-- **Complete prop registry** — Legacy: `mobile`, `phone` (alias), `pen`, `pencil`, `inkwell`, `book`, `notebook`, `scroll`, `card`, `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `monitor`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door`, `window`, `lamp`, `streetlamp`, `clock`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`. Fantasy/action: `dagger`, `spear`, `shield`, `staff`, `potion`, `portal`, `treasureChest`, `systemWindow`, `constellationStar`. Tech/finance/news: `laptop`, `tv`, `camera`, `microphoneStand`, `headphones`, `serverRack`, `rocket`, `chart`, `briefcase`, `newspaper`. History/war/geopolitics: `globe`, `mapScroll`, `flag`, `cannon`, `crown`, `scales`, `torch`, `compass`. Slice-of-life/travel: `car`, `train`, `bus`, `bicycle`, `umbrella`, `backpack`, `guitar`, `suitcase`, `plate`, plus legacy `coffee`. Props work in `scene.props` (`{type,x,y,scale,...}`) and with actor `hold:'propName'`.
+- **Actions** — `idle`, `walk`, `run`, `talk`, `eat`, `drink`, `type`, `write`, `slash`, `block`, `castSpell`, `powerUp`, `kneel`, `checkPhone`, `present`, `march`, `salute`, `speech`, `drive`, `slump`, `wave`, `jump`, `handshake`, `highFive`, `clash`, `backToBack`, `whisper`, `stretch`, `cry`, `laugh`, `shrug`, `nod`, `shakeHead`, `carry`, `push`, `fall`. Actions can be keyframed; all are optional additions.
+- **Poses** — `thinking`, `scared`, `point`, `armsCrossed`, `handsUp`, `headache`, `sit`, `bow`, `stand`, `standAlert`, `standSlouch`, `lay`, `laySide`, `sleep`, `wakeUp`, `faint`, `sneak`. Horizontal stances use `bodyAngle`; `sleep` adds closed eyes, breathing and Zzz; `wakeUp` eases from horizontal to seated/upright.
+- **Paired interactions (`INTERACTIONS`)** — `handshake`, `highFive`, `hug`, `shoulderPat`, `whisper`, `toast`, `handItem`, `swordClash`, `punchBlock`, `pushShove`, `argue`, `helpUp`, `carryPerson`, `comfort`, `backToBack`. `sc.interact(actorA,actorB,type,options)` aligns the pair, synchronizes poses and draws contact VFX. Give actors stable `id` values. For `handItem`, set `options.prop` (for example `phone`, `scroll`, `sword`, or `briefcase`).
+- **Sizing & perspective** — `size` values: `tiny` .45, `child` .68, `teen` .88, `adult` 1.0, `tall` 1.18, `giant` 1.85. Numeric `scale` multiplies geometry and stroke width. `depth`/`z` ranges foreground `0` to far horizon `1`; distance scales by `1 - depth*.65`, shifts toward the horizon and Z-sorts actors, props and environment elements. Haze starts at depth `.45`. Use `depthFrom`/`depthTo` for a scene-length approach/retreat.
+- **Dynamic camera** — `sc.camera({zoom,focusActor,panX,panY,shake,splitScreen})` eases zoom and tracks the selected actor. `panX`/`panY` are frame fractions; `shake` is a strength (or `true`); `splitScreen` draws separate actor panes. Existing `z0`, `z1`, `fx`, and `fy` remain valid.
+- **Expressions & gaze** — `lookAt` accepts actor `id`, `camera`, `up`, or `down`; gaze resolves across actor size and depth. `eyes`: `normal`, `happy`, `angry`, `sad`, `shocked`, `closed`, `deadpan`, `sparkle`. `mouth`: `neutral`, `talk`, `smile`, `frown`, `gasp`, `yawn`, `grit`.
+- **Comic emotes** — `emote:'zzz'|'idea'|'question'|'exclamation'|'anger'|'heart'|'music'|'thought'` with optional `emoteText`.
+- **Complete prop registry** — Legacy & fantasy: `mobile`, `phone` (alias), `pen`, `pencil`, `inkwell`, `book`, `notebook`, `scroll`, `card`, `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `monitor`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door`, `window`, `lamp`, `streetlamp`, `clock`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`, `dagger`, `spear`, `shield`, `staff`, `potion`, `portal`, `treasureChest`, `systemWindow`, `constellationStar`. Tech/finance/news: `laptop`, `tv`, `camera`, `microphoneStand`, `headphones`, `serverRack`, `rocket`, `chart`, `briefcase`, `newspaper`. History/war/geopolitics: `globe`, `mapScroll`, `flag`, `cannon`, `crown`, `scales`, `torch`, `compass`. Travel/everyday: `car`, `train`, `bus`, `bicycle`, `umbrella`, `backpack`, `guitar`, `suitcase`, `plate`. Home/medical: `pillow`, `couch`, `alarmClock`, `wardrobe`, `mirror`, `stairs`, `hospitalBed`, `ivStand`, `building`, `landmark`. Props work in `scene.props` or `scene.environment` and with actor `hold:'propName'`.
 - **Prop options** — `holdColor` tint, `progress` reveal, `open` for door, `flip` for card animation, `text` for labels/UI/newspaper/tv/text props, `title` and `text` for `systemWindow`, `trend:'up'|'down'` for `chart`, `color` for `tv`, `flag`, and other colored props, `symbol:'heart'|'star'` for card faces.
-- **Library backgrounds** — Fantasy/action: `ruins`, `dungeon`, `starryAbyss`. Tech/finance/news: `newsroom`, `lab`, `cyberGrid`. History/war/geopolitics: `throneRoom`, `battlefield`, `library`. Slice-of-life/travel: `subway`, `cafe`, `classroom`, `beach`.
+- **Library backgrounds** — Fantasy/action: `ruins`, `dungeon`, `starryAbyss`. Tech/finance/news: `newsroom`, `lab`, `cyberGrid`. History/war/geopolitics: `throneRoom`, `battlefield`, `library`. Slice-of-life/travel: `subway`, `cafe`, `classroom`, `beach`. Home/medical: `bedroom`, `livingRoom`, `kitchen`, `hospital`, `rooftop`.
 - **Scene effect presets** — `embers`, `snow`, `speedLines`, `vignette`, `flash`, `glitch`, `shockwave`. String effects are additive alongside custom `effect(ctx,t,W,H)` functions.
 - **Lighting presets** — `light:'spotlight'|'bloodMoon'|'candlelight'|'screen'|'divine'|'noir'` selects a motivated cone, glow and atmosphere. Existing custom object lights (`{x,y,tx,spread,color}`) are unchanged; use a 6-digit hex color for custom lights.
 - **Style** — library art uses `INK='#16161d'`, `SKIN='#fbfbf8'`, rounded vector shapes and dark outlines generally 4–8 units wide. Presets are starting points: keep character designs consistent and add script-specific custom art whenever the story requires it.
