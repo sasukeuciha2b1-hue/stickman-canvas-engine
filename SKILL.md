@@ -44,8 +44,9 @@ Scene: `{ start, end, bg, camera, light, weather, timeOfDay, shake:[seconds], di
 - `title`: optional string or `{text, color, size, x, y}` chapter/header overlay. `x` is a width fraction; `y` is a canvas coordinate. Keep it short and legible.
 - `effect`: optional `(ctx, t, W, H) => { ... }` custom effect, or one of the library string presets: `embers`, `snow`, `speedLines`, `vignette`, `flash`, `glitch`, `shockwave`.
 
-Actor: `{ id, x, y, scale, size, depth, depthFrom, depthTo, facing, bodyAngle, lookAt, eyes, mouth, emote, emoteText, coat, hair, hairColor, hat, hatColor, hatBand, hood, hoodColor, crown, crownColor, aura, customAccessory, hold, holdColor, holdCustom, blanketColor, scarf, glasses, labCoat, mood, look:[px,px], armL, armR, elbowL, elbowR, headTilt, sweat }`
-- hair: tuft, bun, short, long, none. hat: cap, beanie, tophat; `hatBand` colors the tophat band. `hood`, `crown` and `aura` add a hood, crown and `'#hex'` glow.
+Actor: `{ id, x, y, scale, size, depth, depthFrom, depthTo, facing, bodyAngle, lookAt, eyes, mouth, emote, emoteText, preset, build, skinColor, inkColor, hair, hairColor, outfit, outfitColor, accentColor, eyewear, facialHair, faceMark, hat, hatColor, backGear, coat, hold, holdColor, holdCustom, mood, armL, armR, elbowL, elbowR, headTilt }`
+- Legacy hair values `tuft`, `short`, `long`, and `bun` remain supported; omitted hair keeps the original tuft, while `hair:'none'` removes it. `character` templates remain available and `preset` selects a new wardrobe archetype; an actor's own fields override both.
+- `hat` includes `tophat` (legacy), `cap`, `beanie`, `crown`, `helmet`, `hood`, `headband`, `horns`, and `halo`; `hatColor`, `hatBand`, `hoodColor`, `crownColor`, and `aura` customize existing accessories.
 - `customAccessory: (ctx, hy) => { ... }` draws any custom hat, mask, halo or wearable in the character's local coordinates; `hy` is the head center's y coordinate. `holdCustom: (ctx) => { ... }` draws a custom item at the character's right hand. Use the `ctx` argument and save/restore context state if changing it.
 - mood: neutral, worried, sly, happy, surprised, sad, angry
 - `bodyAngle`: degrees; `0` upright, `-90` or `90` horizontal. `lookAt` accepts another actor's `id`, `camera`, `up`, or `down`.
@@ -54,6 +55,24 @@ Actor: `{ id, x, y, scale, size, depth, depthFrom, depthTo, facing, bodyAngle, l
 - Sizing/depth: `size` presets map to scale multipliers below; `depth`/`z` is `0` foreground to `1` horizon. `depthFrom`/`depthTo` animate distance over the scene. When a new sizing/depth/camera mode is used, omitted scale defaults to `1.0`; older scenes retain their historical defaults.
 - arms: degrees from hanging, positive = forward. facing: 1 right, -1 left
 - A changing x makes the figure walk.
+
+### Character design & wardrobe
+
+Character design layers are optional; plain stickmen retain the classic rig. Hair, clothing, accessories, and their strokes follow `bodyAngle`, `scale`, `size`, and `depth`. `skinColor` and `inkColor` default to `#fbfbf8` and `#16161d`. Outfit color uses `outfitColor` (or legacy `coat`); `accentColor` colors outfit details.
+
+| Field | Presets |
+|---|---|
+| `hair` | `none`, `spiky`, `messy`, `parted`, `curly`, `buzz`, `mohawk`, `bob`, `longStraight`, `ponytail`, `twinTails`, `bun`, `braid`; legacy `tuft`, `short`, `long` remain valid |
+| `outfit` | `none`, `casual`, `hoodie`, `suit`, `schoolUniform`, `labCoat`, `pajamas`, `trenchCoat`, `armor`, `cape`, `robe`, `military`, `kingRobe` |
+| `build` | `slim`, `athletic`, `stocky`, `muscular` |
+| `eyewear` | `none`, `glasses`, `sunglasses`, `monocle`, `eyepatch`, `visor` |
+| `facialHair` | `none`, `mustache`, `beard`, `goatee` |
+| `faceMark` | `none`, `scar`, `blush`, `bandaid` |
+| `hat` | `none`, `cap`, `beanie`, `crown`, `helmet`, `hood`, `headband`, `horns`, `halo`; legacy `tophat` remains valid |
+| `backGear` | `none`, `backpack`, `swordSheath`, `wings` |
+| `preset` | `readerHero`, `regressor`, `businessman`, `student`, `scientist`, `knight`, `wizard`, `king`, `detective`, `ninja` |
+
+Example: `{ id:'hero', x:.4, preset:'knight', outfitColor:'#586577', hair:'none', backGear:'wings' }`. A preset supplies defaults only; explicit actor fields take precedence.
 
 Prop: `{ type, x, y, scale, size, depth, depthFrom, depthTo, heightScale, floors, at, color, text, open, flip, progress, front }`
 - Built-in types: `mobile` (glowing screen; `phone` remains an alias), `pen`, `pencil`, `inkwell`, `book` (typewriter text with `progress` 0-1), `notebook`, `scroll`, `card` (`symbol:'heart'|'star'`), `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door` (`open` 0-1), `window`, `lamp`, `streetlamp`, `clock`, `monitor`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`, `custom`. `at` = pop-in second. Most furniture is grounded at its base. Props can also be held with `hold:'mobile'` etc.

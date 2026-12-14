@@ -25,6 +25,7 @@ Every time the user asks you to generate an animation, you MUST output the follo
 - For each video, inspect the attached `script.txt` or `lyrics.txt` together with the `.srt` and visually illustrate every unique object, setting and action they describe. Actively invent script-specific props, backgrounds, character accessories/held items and atmospheric effects instead of limiting scenes to the built-in inventory.
 - Use both built-in presets and the engine's custom Canvas 2D hooks in `scenes.js`: `type:'custom'` props with `draw(ctx,o)` (including current time as `o.t`), a function-valued `bg(ctx,W,H,G,t)`, actor `customAccessory(ctx,hy)` and `holdCustom(ctx)` callbacks, and `effect(ctx,t,W,H)`. Use `book` with keyframed `progress` from 0 to 1 for typewriter reveals. Use `sc.title` only for a clean, short chapter/header when appropriate.
 - Reusable library: use actor `character:'protagonist'|'scholar'|'noble'|'captain'|'worker'|'mystic'|'crowd'` for templates; `mood` supports `neutral`, `happy`, `laughing`, `sad`, `crying`, `angry`, `furious`, `worried`, `scared`, `terrified`, `surprised`, `shocked`, `sly`, `thinking`, `confused`, `sleeping`, `dead`. Actions: `idle`, `walk`, `run`, `talk`, `eat`, `drink`, `type`, `write`, `slash`, `block`, `castSpell`, `powerUp`, `kneel`, `checkPhone`, `present`, `march`, `salute`, `speech`, `drive`, `slump`, `wave`, `jump`, `handshake`, `highFive`, `clash`, `backToBack`, `whisper`, `stretch`, `cry`, `laugh`, `shrug`, `nod`, `shakeHead`, `carry`, `push`, `fall`. Poses: `thinking`, `scared`, `point`, `armsCrossed`, `handsUp`, `headache`, `sit`, `bow`, `stand`, `standAlert`, `standSlouch`, `lay`, `laySide`, `sleep`, `wakeUp`, `faint`, `sneak`. Actions and poses may be keyframed; mood keyframes transition smoothly.
+- Character wardrobe: use `preset` for an archetype, or compose design fields. Archetype and legacy `character` defaults can be overridden by explicit actor fields; `skinColor` and `inkColor` customize skin and outlines. Wardrobe layers inherit body angle, `scale`, `size`, and `depth`.
 
 Library props usable in `props` or actor `hold`:
 Legacy: `mobile`, `phone` (alias), `pen`, `pencil`, `inkwell`, `book`, `notebook`, `scroll`, `card`, `coffee`, `food`, `cane`, `revolver`, `sword`, `coin`, `wallet`, `mic`, `orb`, `magnifyingGlass`, `monitor`, `chair`, `table`, `desk`, `bookshelf`, `bed`, `throne`, `door`, `window`, `lamp`, `streetlamp`, `clock`, `sun`, `moon`, `bloodMoon`, `cloud`, `tree`, `mountain`, `candle`, `lightning`.
@@ -68,6 +69,22 @@ Set scene `timeOfDay` to `day`, `sunset`, or `night`; `weather` can be `clear`, 
 | Comic emotes | `zzz`, `idea`, `question`, `exclamation`, `anger`, `heart`, `music`, `thought` |
 | `timeOfDay` | `day`, `sunset`, `night` |
 | `weather` | `clear`, `rain`, `snow`, `wind`, `sakura` (legacy `dust`, `confetti` also work) |
+
+### Character design & wardrobe
+
+| Field | Complete options |
+|---|---|
+| `hair` | `none`, `spiky`, `messy`, `parted`, `curly`, `buzz`, `mohawk`, `bob`, `longStraight`, `ponytail`, `twinTails`, `bun`, `braid`; legacy `tuft`, `short`, `long` |
+| `outfit` | `none`, `casual`, `hoodie`, `suit`, `schoolUniform`, `labCoat`, `pajamas`, `trenchCoat`, `armor`, `cape`, `robe`, `military`, `kingRobe` |
+| `build` | `slim`, `athletic`, `stocky`, `muscular` |
+| `eyewear` | `none`, `glasses`, `sunglasses`, `monocle`, `eyepatch`, `visor` |
+| `facialHair` | `none`, `mustache`, `beard`, `goatee` |
+| `faceMark` | `none`, `scar`, `blush`, `bandaid` |
+| `hat` | `none`, `cap`, `beanie`, `crown`, `helmet`, `hood`, `headband`, `horns`, `halo`; legacy `tophat` |
+| `backGear` | `none`, `backpack`, `swordSheath`, `wings` |
+| `preset` | `readerHero`, `regressor`, `businessman`, `student`, `scientist`, `knight`, `wizard`, `king`, `detective`, `ninja` |
+
+Example: `{id:'hero',x:.4,preset:'knight',outfitColor:'#586577',hair:'none',backGear:'wings'}`. A preset supplies defaults only; explicit actor fields take precedence.
 - Keep every custom drawing consistent with the reference: `INK = '#16161d'`, thick 5–7-unit dark outlines, rounded vector shapes, moody sets and motivated `light`. Reuse the engine's `path`, `oval`, `box`, `words` and `light` helpers where useful; custom hooks receive a Canvas 2D context and should preserve its state.
 - Never use placeholders, `// TODO`, or skipped sections. Every second from `00:00` to the end of the audio must be animated.
 - If the audio/script is too long to fit completely in one response without truncation, clearly split the output into **Part 1** and **Part 2** at a clean scene boundary and tell the user to reply `"Continue Part 2"` for the remainder.
